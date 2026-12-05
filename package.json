@@ -1,15 +1,17 @@
 {
-  "name": "user-api-ci-integration",
+  "name": "ecommerce-user-registration",
   "version": "1.0.0",
-  "private": true,
+  "main": "src/app.js",
   "scripts": {
-    "test": "node --test"
+    "start": "node src/app.js",
+    "test": "jest --runInBand --forceExit"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "pg": "^8.13.1"
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
+    "jest": "^29.7.0",
     "supertest": "^7.0.0"
   }
 }

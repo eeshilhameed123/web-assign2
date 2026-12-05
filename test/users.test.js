@@ -1,45 +1,40 @@
-const { describe, it, before, afterEach, after } = require('node:test');
-const assert = require('node:assert/strict');
 const request = require('supertest');
 const server = require('../src/app');
 const { dbPool, initializeDatabase } = require('../src/db');
 
-describe('POST /users Integration Suite', () => {
-  const sampleEmail = 'zara.khalid@example.com';
+describe('POST /users Integration Test', () => {
+  const testUser = {
+    full_name: 'Test User',
+    email: 'testuser.integration@example.com',
+  };
 
-  before(async () => {
+  beforeAll(async () => {
     await initializeDatabase();
+    await dbPool.query('DELETE FROM users WHERE email = $1', [testUser.email]);
   });
 
-  afterEach(async () => {
-    await dbPool.query('DELETE FROM users WHERE email = $1', [sampleEmail]);
-  });
-
-  after(async () => {
+  afterAll(async () => {
+    await dbPool.query('DELETE FROM users WHERE email = $1', [testUser.email]);
     await dbPool.end();
   });
 
-  it('should insert a new user into PostgreSQL and verify storage', async () => {
-    const payload = {
-      full_name: 'Zara Khalid',
-      email: sampleEmail,
-    };
-
+  test('should register a new user and store it in PostgreSQL', async () => {
     const response = await request(server)
       .post('/users')
-      .send(payload)
-      .expect(201);
+      .send(testUser);
 
-    assert.equal(response.body.status, 'created');
-    assert.equal(response.body.user.full_name, payload.full_name);
-    assert.equal(response.body.user.email, payload.email);
+    expect(response.statusCode).toBe(201);
+    expect(response.body.status).toBe('created');
+    expect(response.body.user.email).toBe(testUser.email);
 
-    const dbCheck = await dbPool.query(
-      'SELECT id, full_name, email FROM users WHERE email = $1',
-      [sampleEmail]
+    // Direct PostgreSQL check to verify user is stored in database
+    const dbResult = await dbPool.query(
+      'SELECT * FROM users WHERE email = $1',
+      [testUser.email]
     );
 
-    assert.equal(dbCheck.rows.length, 1);
-    assert.equal(dbCheck.rows[0].full_name, payload.full_name);
+    expect(dbResult.rows.length).toBe(1);
+    expect(dbResult.rows[0].full_name).toBe(testUser.full_name);
+    expect(dbResult.rows[0].email).toBe(testUser.email);
   });
 });
